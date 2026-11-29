@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 <style>
 :root{
   color-scheme:dark;
@@ -176,11 +177,14 @@ footer{
 /* ============================================================
    MINECRAFT THEME OVERRIDES (Toggle via body.theme-minecraft)
    ============================================================ */
-#mcScene{
+#mcScene,#mcScene3d{
   display:none;position:fixed;inset:0;width:100%;height:100%;z-index:0;
   pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;
 }
-body.theme-minecraft #mcScene{display:block}
+body.theme-minecraft.mc-2d #mcScene{display:block}
+body.theme-minecraft.mc-3d #mcScene3d{display:block}
+#mcBgToggleBtn{display:none}
+body.theme-minecraft #mcBgToggleBtn{display:inline-flex}
 body.theme-minecraft header,
 body.theme-minecraft main,
 body.theme-minecraft footer{position:relative;z-index:1}
@@ -411,8 +415,9 @@ body.theme-minecraft footer a:hover{color:#facc15}
 @media (prefers-reduced-motion:reduce){#toast,.btn,.item,.arr{transition:none}.cursor{animation:none}}
 </style>
 </head>
-<body class="theme-minecraft">
+<body class="theme-minecraft mc-3d">
 <canvas id="mcScene" aria-hidden="true"></canvas>
+<canvas id="mcScene3d" aria-hidden="true"></canvas>
 
 <header>
   <div class="brand">
@@ -422,6 +427,10 @@ body.theme-minecraft footer a:hover{color:#facc15}
     <button id="themeToggleBtn" class="btn small theme-btn" type="button" title="Switch between Minecraft and Terminal themes">
       <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="#6b4423"/><rect width="16" height="5" fill="#5ca338"/><rect x="2" y="5" width="3" height="2" fill="#5ca338"/><rect x="9" y="5" width="4" height="2" fill="#5ca338"/></svg>
       <span id="themeToggleLabel">Theme: Minecraft</span>
+    </button>
+    <button id="mcBgToggleBtn" class="btn small" type="button" title="Switch between 3D Voxel World and 2D Pixel Scene">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><polygon points="8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5"/><polyline points="2,4.5 8,8 14,4.5"/><line x1="8" y1="8" x2="8" y2="15"/></svg>
+      <span id="mcBgLabel">Scene: 3D</span>
     </button>
     <a href="https://github.com/0-Name-Alex" target="_blank" rel="noopener noreferrer" class="btn small" title="GitHub Profile">
       <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -545,14 +554,34 @@ body.theme-minecraft footer a:hover{color:#facc15}
   const toastEl = $("toast");
   let toastTimer;
 
-  // Theme management ("minecraft" <-> "terminal")
+  // Theme & Scene management ("minecraft" <-> "terminal", and "3d" <-> "2d")
   const THEME_KEY = "landing_theme";
+  const MC_MODE_KEY = "landing_mc_mode";
   const MC_FAVICON = "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><rect width=%2216%22 height=%2216%22 fill=%22%236b4423%22/><rect width=%2216%22 height=%225%22 fill=%22%235ca338%22/><rect x=%222%22 y=%225%22 width=%223%22 height=%222%22 fill=%22%235ca338%22/><rect x=%229%22 y=%225%22 width=%224%22 height=%222%22 fill=%22%235ca338%22/></svg>";
   const TERM_FAVICON = "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>";
   let currentTheme = (() => {
     try { return localStorage.getItem(THEME_KEY) || "minecraft"; }
     catch { return "minecraft"; }
   })();
+  let currentMcMode = (() => {
+    try { return localStorage.getItem(MC_MODE_KEY) || "3d"; }
+    catch { return "3d"; }
+  })();
+
+  let sync2DState = null;
+  let sync3DState = null;
+  let webglAvailable = true;
+
+  function syncAllScenes() {
+    const isMc = currentTheme === "minecraft";
+    const activeMode = (isMc && currentMcMode === "3d" && webglAvailable) ? "3d" : "2d";
+    document.body.classList.toggle("mc-3d", isMc && activeMode === "3d");
+    document.body.classList.toggle("mc-2d", isMc && activeMode === "2d");
+    const modeLabel = $("mcBgLabel");
+    if (modeLabel) modeLabel.textContent = activeMode === "3d" ? "Scene: 3D" : "Scene: 2D";
+    if (typeof sync3DState === "function") sync3DState(isMc && activeMode === "3d");
+    if (typeof sync2DState === "function") sync2DState(isMc && activeMode === "2d");
+  }
 
   function applyTheme(themeName, notify = false) {
     currentTheme = themeName === "terminal" ? "terminal" : "minecraft";
@@ -567,13 +596,25 @@ body.theme-minecraft footer a:hover{color:#facc15}
     const fav = $("faviconLink");
     if (fav) fav.setAttribute("href", isMc ? MC_FAVICON : TERM_FAVICON);
     try { localStorage.setItem(THEME_KEY, currentTheme); } catch {}
-    if (typeof syncSceneState === "function") syncSceneState(isMc);
+    syncAllScenes();
     if (notify) toast(isMc ? "Switched to Minecraft theme!" : "Switched to Terminal theme.");
   }
 
-  // Calm & Nostalgic Minecraft Twilight Pixel Landscape Renderer
+  function setMcMode(mode, notify = false) {
+    currentMcMode = mode === "2d" ? "2d" : "3d";
+    if (currentMcMode === "3d" && !webglAvailable) {
+      currentMcMode = "2d";
+      if (notify) toast("WebGL 3D unavailable here — using 2D Minecraft scene.", true);
+    }
+    try { localStorage.setItem(MC_MODE_KEY, currentMcMode); } catch {}
+    syncAllScenes();
+    if (notify && !(currentMcMode === "2d" && !webglAvailable)) {
+      toast(currentMcMode === "3d" ? "Switched to 3D Voxel World!" : "Switched to 2D Pixel Scene!");
+    }
+  }
+
+  // Calm & Nostalgic Minecraft Twilight Pixel Landscape Renderer (2D Mode)
   const mcCanvas = $("mcScene");
-  let syncSceneState = null;
   if (mcCanvas && mcCanvas.getContext) {
     const ctx = mcCanvas.getContext("2d", { alpha: false });
     const PX = 4; // Voxel pixel block size in CSS px
@@ -849,9 +890,9 @@ body.theme-minecraft footer a:hover{color:#facc15}
       rafId = requestAnimationFrame(tick);
     }
 
-    syncSceneState = isMc => {
+    sync2DState = active => {
       resizeScene();
-      if (!isMc) {
+      if (!active) {
         if (rafId) cancelAnimationFrame(rafId);
         rafId = 0;
         return;
@@ -864,18 +905,436 @@ body.theme-minecraft footer a:hover{color:#facc15}
     };
 
     window.addEventListener("resize", () => {
-      if (currentTheme === "minecraft") {
+      if (currentTheme === "minecraft" && currentMcMode === "2d") {
         resizeScene();
         drawFrame(elapsed);
       }
     });
     document.addEventListener("visibilitychange", () => {
-      syncSceneState(currentTheme === "minecraft");
+      syncAllScenes();
     });
+  }
+
+  // Calm & Nostalgic 3D Minecraft Twilight Voxel World (Three.js + Crisp 16x16 Pixel Textures)
+  const mcCanvas3d = $("mcScene3d");
+  if (mcCanvas3d && typeof window.THREE !== "undefined") {
+    try {
+      const T = window.THREE;
+      const reducedMotion3d = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const renderer = new T.WebGLRenderer({ canvas: mcCanvas3d, antialias: false, powerPreference: "low-power" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setClearColor(0x11192b, 1);
+
+      const scene = new T.Scene();
+      scene.fog = new T.FogExp2(0x131d32, 0.024);
+
+      const camera = new T.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 120);
+
+      // Soft twilight lighting + warm cabin lantern & sun rim
+      const hemi = new T.HemisphereLight(0x6d89c2, 0x1b2618, 0.72);
+      scene.add(hemi);
+      const moonLight = new T.DirectionalLight(0xaec8ff, 0.68);
+      moonLight.position.set(14, 22, -16);
+      scene.add(moonLight);
+      const duskRim = new T.DirectionalLight(0xd98a5f, 0.35);
+      duskRim.position.set(-18, 5, -14);
+      scene.add(duskRim);
+
+      // Helper to synthesize authentic crisp 16x16 Minecraft block textures
+      function makeBlockTex(painter) {
+        const c = document.createElement("canvas");
+        c.width = 16; c.height = 16;
+        const g = c.getContext("2d");
+        painter(g);
+        const tex = new T.CanvasTexture(c);
+        tex.magFilter = T.NearestFilter;
+        tex.minFilter = T.NearestFilter;
+        tex.colorSpace = T.SRGBColorSpace;
+        return tex;
+      }
+
+      const prng = (seed) => {
+        let s = seed | 0;
+        return () => { s = (s * 1664525 + 1013904223) | 0; return ((s >>> 0) / 4294967296); };
+      };
+
+      const texGrassTop = makeBlockTex(g => {
+        const r = prng(11), cols = ["#4c8c33", "#569b3a", "#3f7a29", "#60a642"];
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          g.fillStyle = cols[Math.floor(r() * cols.length)];
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+      const texDirt = makeBlockTex(g => {
+        const r = prng(22), cols = ["#5c3d24", "#4f341e", "#6b472b", "#452c19"];
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          g.fillStyle = cols[Math.floor(r() * cols.length)];
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+      const texGrassSide = makeBlockTex(g => {
+        const r = prng(33), dCols = ["#5c3d24", "#4f341e", "#6b472b"], gCols = ["#4e9134", "#5da33e", "#3f7929"];
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          const cap = 3 + ((x * 7) % 3);
+          g.fillStyle = y < cap ? gCols[Math.floor(r() * gCols.length)] : dCols[Math.floor(r() * dCols.length)];
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+      const texCobble = makeBlockTex(g => {
+        const r = prng(44), cols = ["#565963", "#494c54", "#666a75", "#3d4047"];
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          g.fillStyle = cols[Math.floor(r() * cols.length)];
+          g.fillRect(x, y, 1, 1);
+        }
+        g.fillStyle = "rgba(0,0,0,0.22)";
+        g.fillRect(0, 5, 16, 1); g.fillRect(0, 11, 16, 1);
+        g.fillRect(7, 0, 1, 5); g.fillRect(12, 6, 1, 5); g.fillRect(4, 12, 1, 4);
+      });
+      const texLog = makeBlockTex(g => {
+        const cols = ["#4a301b", "#5c3c22", "#3b2514", "#543720"];
+        for (let x = 0; x < 16; x++) {
+          g.fillStyle = cols[x % cols.length];
+          g.fillRect(x, 0, 1, 16);
+        }
+      });
+      const texPlank = makeBlockTex(g => {
+        const cols = ["#7c5432", "#704a2b", "#8a5f39"];
+        for (let y = 0; y < 16; y++) {
+          g.fillStyle = (y % 4 === 0) ? "#4f321c" : cols[Math.floor(y / 4) % cols.length];
+          g.fillRect(0, y, 16, 1);
+        }
+      });
+      const texLeaf = makeBlockTex(g => {
+        const r = prng(55), cols = ["#2b5e2d", "#214b23", "#387536", "#1a3b1c"];
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          g.fillStyle = cols[Math.floor(r() * cols.length)];
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+      const texPine = makeBlockTex(g => {
+        const r = prng(66), cols = ["#193a30", "#1f473a", "#132e26", "#255244"];
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          g.fillStyle = cols[Math.floor(r() * cols.length)];
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+      const texWindow = makeBlockTex(g => {
+        g.fillStyle = "#4b3019"; g.fillRect(0, 0, 16, 16);
+        g.fillStyle = "#f59e0b"; g.fillRect(2, 2, 12, 12);
+        g.fillStyle = "#fde047"; g.fillRect(3, 3, 10, 10);
+        g.fillStyle = "#4b3019"; g.fillRect(7, 2, 2, 12); g.fillRect(2, 7, 12, 2);
+      });
+
+      const boxGeo = new T.BoxGeometry(1, 1, 1);
+      const buckets = {
+        grass: [], dirt: [], cobble: [], log: [], plank: [], leaf: [], pine: [], glow: [], water: []
+      };
+      const addBlock = (type, x, y, z) => buckets[type].push([x, y, z]);
+
+      // Build calm 32x32 voxel lake basin + rolling banks
+      const occupied = new Set();
+      const setTop = (x, z, height) => {
+        for (let y = -1; y <= height; y++) {
+          const isSurface = y === height;
+          const k = `${x},${y},${z}`;
+          if (!occupied.has(k)) {
+            occupied.add(k);
+            addBlock(isSurface ? "grass" : "dirt", x, y, z);
+          }
+        }
+      };
+
+      for (let x = -15; x <= 15; x++) {
+        for (let z = -15; z <= 13; z++) {
+          // Elliptical pond centered slightly front-left (-2, 1)
+          const dx = (x + 2) / 6.5, dz = (z - 1) / 5.2;
+          const pondDist = dx * dx + dz * dz;
+          if (pondDist < 1.0) {
+            addBlock("dirt", x, -1, z);
+            addBlock("water", x, 0, z);
+            continue;
+          }
+          // Gentle hillside rising toward outer meadow & far back ridge
+          const hillNoise = Math.sin(x * 0.25) * 0.7 + Math.cos(z * 0.28) * 0.6;
+          let h = 1;
+          if (z < -8 || Math.abs(x) > 10) h = 2;
+          if (z < -11 && Math.abs(x + 2) > 4) h = 3;
+          if (x >= 5 && x <= 13 && z >= -7 && z <= 1) h = 1; // Flat clearing for cozy cottage
+          if (hillNoise > 0.9 && !(x >= 5 && x <= 13 && z >= -7 && z <= 1)) h = Math.min(3, h + 1);
+          setTop(x, z, h);
+        }
+      }
+
+      // Helper to plant Oak & Spruce trees
+      const plantOak = (tx, baseY, tz) => {
+        for (let i = 1; i <= 4; i++) addBlock("log", tx, baseY + i, tz);
+        for (let lx = -2; lx <= 2; lx++) for (let lz = -2; lz <= 2; lz++) for (let ly = 3; ly <= 5; ly++) {
+          if (ly === 5 && (Math.abs(lx) > 1 || Math.abs(lz) > 1)) continue;
+          if (lx === 0 && lz === 0 && ly < 5) continue;
+          if (Math.abs(lx) === 2 && Math.abs(lz) === 2 && ly === 4) continue;
+          addBlock("leaf", tx + lx, baseY + ly, tz + lz);
+        }
+      };
+      const plantPine = (tx, baseY, tz) => {
+        for (let i = 1; i <= 5; i++) addBlock("log", tx, baseY + i, tz);
+        for (let lx = -2; lx <= 2; lx++) for (let lz = -2; lz <= 2; lz++) {
+          if (Math.abs(lx) + Math.abs(lz) <= 3 && !(lx === 0 && lz === 0)) addBlock("pine", tx + lx, baseY + 3, tz + lz);
+        }
+        for (let lx = -1; lx <= 1; lx++) for (let lz = -1; lz <= 1; lz++) {
+          if (!(lx === 0 && lz === 0)) addBlock("pine", tx + lx, baseY + 4, tz + lz);
+        }
+        addBlock("pine", tx, baseY + 6, tz);
+      };
+
+      plantOak(-10, 2, -3);
+      plantOak(-7, 2, -10);
+      plantOak(-12, 2, 5);
+      plantPine(2, 2, -11);
+      plantPine(12, 2, -10);
+      plantPine(-2, 3, -13);
+      plantPine(11, 2, 6);
+
+      // Cozy Oak & Cobblestone Cottage on eastern shore (x: 6..11, z: -5..-1, floor y=2)
+      const cx0 = 6, cz0 = -5, cy0 = 2;
+      for (let x = cx0; x <= cx0 + 5; x++) {
+        for (let z = cz0; z <= cz0 + 4; z++) {
+          addBlock("cobble", x, cy0, z);
+          const isEdge = x === cx0 || x === cx0 + 5 || z === cz0 || z === cz0 + 4;
+          const isCorner = (x === cx0 || x === cx0 + 5) && (z === cz0 || z === cz0 + 4);
+          if (isEdge) {
+            for (let y = cy0 + 1; y <= cy0 + 3; y++) {
+              const isWin = y === cy0 + 2 && ((x === cx0 && (z === cz0 + 2)) || (z === cz0 + 4 && (x === cx0 + 2 || x === cx0 + 3)));
+              addBlock(isCorner ? "log" : (isWin ? "glow" : "plank"), x, y, z);
+            }
+          }
+        }
+      }
+      // Gable Roof + Chimney
+      for (let step = 0; step < 3; step++) {
+        for (let x = cx0 - 1; x <= cx0 + 6; x++) {
+          addBlock("plank", x, cy0 + 4 + step, cz0 + step);
+          addBlock("plank", x, cy0 + 4 + step, cz0 + 4 - step);
+        }
+      }
+      for (let y = cy0 + 1; y <= cy0 + 7; y++) addBlock("cobble", cx0 + 5, y, cz0 + 1);
+
+      // Shore lantern post near cottage
+      addBlock("log", 4, 2, -1);
+      addBlock("log", 4, 3, -1);
+      addBlock("glow", 4, 4, -1);
+      const cabinLight = new T.PointLight(0xffb84d, 3.8, 16, 1.5);
+      cabinLight.position.set(4.5, 4.3, -0.5);
+      scene.add(cabinLight);
+      const windowLight = new T.PointLight(0xffa73b, 2.5, 13, 1.6);
+      windowLight.position.set(7.5, 4.2, 0.2);
+      scene.add(windowLight);
+
+      // Materials & InstancedMesh builders
+      const matGrass = [
+        new T.MeshLambertMaterial({ map: texGrassSide }),
+        new T.MeshLambertMaterial({ map: texGrassSide }),
+        new T.MeshLambertMaterial({ map: texGrassTop }),
+        new T.MeshLambertMaterial({ map: texDirt }),
+        new T.MeshLambertMaterial({ map: texGrassSide }),
+        new T.MeshLambertMaterial({ map: texGrassSide })
+      ];
+      const mats = {
+        grass: matGrass,
+        dirt: new T.MeshLambertMaterial({ map: texDirt }),
+        cobble: new T.MeshLambertMaterial({ map: texCobble }),
+        log: new T.MeshLambertMaterial({ map: texLog }),
+        plank: new T.MeshLambertMaterial({ map: texPlank }),
+        leaf: new T.MeshLambertMaterial({ map: texLeaf }),
+        pine: new T.MeshLambertMaterial({ map: texPine }),
+        glow: new T.MeshBasicMaterial({ map: texWindow }),
+        water: new T.MeshPhongMaterial({ color: 0x265985, specular: 0x99c2ff, shininess: 45, transparent: true, opacity: 0.78 })
+      };
+
+      const dummy = new T.Object3D();
+      let waterMesh = null;
+      const waterCoords = buckets.water;
+
+      Object.keys(buckets).forEach(type => {
+        const list = buckets[type];
+        if (!list.length) return;
+        const mesh = new T.InstancedMesh(boxGeo, mats[type], list.length);
+        list.forEach(([bx, by, bz], idx) => {
+          dummy.position.set(bx, type === "water" ? by - 0.12 : by, bz);
+          dummy.scale.set(1, type === "water" ? 0.8 : 1, 1);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(idx, dummy.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        scene.add(mesh);
+        if (type === "water") waterMesh = mesh;
+      });
+
+      // Voxel Moon + Stars + Clouds + Chimney Smoke + Fireflies
+      const moonMesh = new T.Mesh(new T.BoxGeometry(5.5, 5.5, 1.2), new T.MeshBasicMaterial({ color: 0xeaf2ff, fog: false }));
+      moonMesh.position.set(18, 22, -46);
+      scene.add(moonMesh);
+
+      const starGeo = new T.BoxGeometry(0.28, 0.28, 0.28);
+      const starMat = new T.MeshBasicMaterial({ color: 0xdbeafe, fog: false });
+      const starMeshes = Array.from({ length: 75 }, (_, i) => {
+        const m = new T.Mesh(starGeo, starMat);
+        m.position.set(((i * 37) % 90) - 45, 13 + ((i * 19) % 24), -44 - (i % 10));
+        scene.add(m);
+        return { m, phase: i * 0.7 };
+      });
+
+      const cloudGroup = new T.Group();
+      const cloudMat = new T.MeshBasicMaterial({ color: 0x8ea4c9, transparent: true, opacity: 0.34 });
+      const cloudData = [
+        [-16, 13, -18, 7, 1, 4],
+        [4, 15, -24, 9, 1, 5],
+        [18, 12, -12, 6, 1, 4],
+        [-6, 14, -8, 8, 1, 4]
+      ].map(([x, y, z, w, h, d], idx) => {
+        const m = new T.Mesh(new T.BoxGeometry(w, h, d), cloudMat);
+        m.position.set(x, y, z);
+        cloudGroup.add(m);
+        return { m, baseX: x, speed: 0.32 + idx * 0.08 };
+      });
+      scene.add(cloudGroup);
+
+      const smokeMat = new T.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.4 });
+      const smokeCubes = Array.from({ length: 8 }, (_, i) => {
+        const m = new T.Mesh(new T.BoxGeometry(0.45, 0.45, 0.45), smokeMat);
+        scene.add(m);
+        return { m, offset: i / 8 };
+      });
+
+      const ffGeo = new T.BoxGeometry(0.16, 0.16, 0.16);
+      const ffMats = [
+        new T.MeshBasicMaterial({ color: 0xfde047 }),
+        new T.MeshBasicMaterial({ color: 0x86efac })
+      ];
+      const fireflies3d = Array.from({ length: 22 }, (_, i) => {
+        const m = new T.Mesh(ffGeo, ffMats[i % 2]);
+        scene.add(m);
+        return {
+          m,
+          bx: ((i * 23) % 22) - 11,
+          by: 1.8 + (i % 4) * 0.55,
+          bz: ((i * 17) % 18) - 9,
+          phase: i * 1.2,
+          speed: 0.5 + (i % 3) * 0.18
+        };
+      });
+
+      function resize3D() {
+        const w = window.innerWidth, h = window.innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / Math.max(1, h);
+        camera.updateProjectionMatrix();
+      }
+
+      let raf3d = 0, last3d = 0, elapsed3d = 0;
+
+      function render3D(t) {
+        // Ultra-calm slow Minecraft panoramic drift across pond & cottage
+        camera.position.set(
+          Math.sin(t * 0.055) * 6.5 - 1.0,
+          6.0 + Math.sin(t * 0.08) * 0.45,
+          14.5 + Math.cos(t * 0.055) * 2.2
+        );
+        camera.lookAt(1.2, 2.3, -2.5);
+
+        // Gentle water surface shimmer
+        if (waterMesh) {
+          for (let i = 0; i < waterCoords.length; i++) {
+            const [wx, wy, wz] = waterCoords[i];
+            const wave = Math.sin(t * 1.6 + wx * 0.65 + wz * 0.55) * 0.055;
+            dummy.position.set(wx, wy - 0.12 + wave, wz);
+            dummy.scale.set(1, 0.8, 1);
+            dummy.updateMatrix();
+            waterMesh.setMatrixAt(i, dummy.matrix);
+          }
+          waterMesh.instanceMatrix.needsUpdate = true;
+        }
+
+        // Slow-drifting clouds
+        cloudData.forEach(c => {
+          c.m.position.x = ((c.baseX + t * c.speed + 26) % 52) - 26;
+        });
+
+        // Chimney rising smoke
+        smokeCubes.forEach(s => {
+          const age = (s.offset + t * 0.14) % 1;
+          s.m.position.set(cx0 + 5 + age * 1.1, cy0 + 7.6 + age * 4.5, cz0 + 1 + Math.sin(age * 5) * 0.25);
+          const sc = 0.7 + age * 0.8;
+          s.m.scale.set(sc, sc, sc);
+        });
+
+        // Twinkling stars & lantern warmth pulse
+        cabinLight.intensity = 3.5 + Math.sin(t * 2.4) * 0.45;
+        starMeshes.forEach(st => {
+          const s = 0.6 + 0.5 * Math.sin(t * 1.3 + st.phase);
+          st.m.scale.set(s, s, s);
+        });
+
+        // Lazy drifting fireflies
+        fireflies3d.forEach(f => {
+          f.m.position.set(
+            f.bx + Math.sin(t * f.speed + f.phase) * 1.1,
+            f.by + Math.sin(t * 1.2 + f.phase) * 0.35,
+            f.bz + Math.cos(t * f.speed * 0.8 + f.phase) * 1.1
+          );
+          const glow = 0.65 + 0.45 * Math.sin(t * 2.2 + f.phase);
+          f.m.scale.set(glow, glow, glow);
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      function tick3d(now) {
+        if (currentTheme !== "minecraft" || currentMcMode !== "3d" || document.hidden) {
+          raf3d = 0;
+          return;
+        }
+        if (!last3d) last3d = now;
+        const dt = now - last3d;
+        if (dt >= 33) { // ~30 fps smooth low-power cap
+          elapsed3d += Math.min(dt, 120) / 1000;
+          last3d = now;
+          render3D(elapsed3d);
+        }
+        raf3d = requestAnimationFrame(tick3d);
+      }
+
+      sync3DState = active => {
+        if (!active) {
+          if (raf3d) cancelAnimationFrame(raf3d);
+          raf3d = 0;
+          return;
+        }
+        resize3D();
+        render3D(elapsed3d);
+        if (!reducedMotion3d && !raf3d && !document.hidden) {
+          last3d = performance.now();
+          raf3d = requestAnimationFrame(tick3d);
+        }
+      };
+
+      window.addEventListener("resize", () => {
+        if (currentTheme === "minecraft" && currentMcMode === "3d") {
+          resize3D();
+          render3D(elapsed3d);
+        }
+      });
+    } catch {
+      webglAvailable = false;
+    }
+  } else {
+    webglAvailable = false;
   }
 
   $("themeToggleBtn").onclick = () => {
     applyTheme(currentTheme === "minecraft" ? "terminal" : "minecraft", true);
+  };
+  $("mcBgToggleBtn").onclick = () => {
+    setMcMode(currentMcMode === "3d" ? "2d" : "3d", true);
   };
   applyTheme(currentTheme, false);
 
