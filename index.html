@@ -15,11 +15,11 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Dhayananth J | Electrical &amp; Electronics Engineer">
 <meta name="twitter:description" content="Portfolio &amp; projects of Dhayananth J — Electrical &amp; Electronics Engineer.">
-<meta name="theme-color" content="#070d20">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+<meta name="theme-color" content="#26262a">
+<link id="faviconLink" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><rect width=%2216%22 height=%2216%22 fill=%22%236b4423%22/><rect width=%2216%22 height=%225%22 fill=%22%235ca338%22/><rect x=%222%22 y=%225%22 width=%223%22 height=%222%22 fill=%22%235ca338%22/><rect x=%229%22 y=%225%22 width=%224%22 height=%222%22 fill=%22%235ca338%22/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:dark;
@@ -172,16 +172,254 @@ footer{
   .item{padding:.85rem}
   .footer-inner{flex-direction:column;align-items:flex-start;gap:.5rem}
 }
+
+/* ============================================================
+   MINECRAFT THEME OVERRIDES (Toggle via body.theme-minecraft)
+   ============================================================ */
+body.theme-minecraft{
+  --bg:#161922; --bg2:#1e222b; --surface:#2b2c33; --surface2:#353740;
+  --ink:#f5f5f0; --muted:#b3b7c2; --line:#121317; --line2:#4a4d57;
+  --accent:#72c940; --accent-ink:#0c1f06; --blue:#6fe3e8; --cyan:#55ff55; --danger:#ff6b6b;
+  --head:"Silkscreen","JetBrains Mono",monospace;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  background-color:#131a24;
+  background-image:
+    linear-gradient(rgba(92,163,56,.06) 2px,transparent 2px),
+    linear-gradient(90deg,rgba(92,163,56,.06) 2px,transparent 2px),
+    linear-gradient(rgba(0,0,0,.22) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,0,0,.22) 1px,transparent 1px),
+    linear-gradient(180deg,#18273d 0%,#131c2b 45%,#1c1612 100%);
+  background-size:64px 64px,64px 64px,16px 16px,16px 16px,100% 100%;
+  background-attachment:fixed;
+}
+body.theme-minecraft ::selection{background:#72c940;color:#0c1f06}
+body.theme-minecraft :focus-visible{outline:2px solid #72c940;outline-offset:2px}
+
+body.theme-minecraft header{
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 16px,rgba(0,0,0,.08) 16px 32px),
+    #2b2c33;
+  border-bottom:4px solid #5ca338;
+  box-shadow:0 4px 0 #5b3b1e,0 8px 20px rgba(0,0,0,.55);
+  backdrop-filter:none;
+}
+body.theme-minecraft .brand{
+  font:700 .98rem var(--head);
+  text-shadow:2px 2px 0 #0d0e11;
+}
+body.theme-minecraft .brand .mark{color:#72c940}
+
+body.theme-minecraft .btn{
+  border-radius:0;
+  border:2px solid #0e0f12;
+  background:#4d4f59;
+  color:#f5f5f0;
+  font:400 .76rem var(--head);
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.28),inset -2px -3px 0 rgba(0,0,0,.45);
+  text-shadow:1px 1px 0 #14151a;
+}
+body.theme-minecraft .btn:hover{
+  background:#5c8e3c;
+  border-color:#0e0f12;
+  color:#ffffff;
+}
+body.theme-minecraft .btn.primary{
+  background:#4e9a2e;
+  color:#ffffff;
+  border-color:#0e0f12;
+  box-shadow:inset 2px 2px 0 #8ae45a,inset -2px -3px 0 #2d5d19;
+}
+body.theme-minecraft .btn.primary:hover{
+  background:#5cb437;
+}
+body.theme-minecraft .btn.danger:hover{
+  background:#8f2b2b;
+  color:#fff;
+  border-color:#0e0f12;
+}
+body.theme-minecraft .theme-btn{
+  background:#3e6e29;
+  box-shadow:inset 2px 2px 0 #79d44e,inset -2px -3px 0 #254617;
+}
+body.theme-minecraft .theme-btn:hover{
+  background:#4d8833;
+}
+
+body.theme-minecraft .status-pill{
+  border-radius:0;
+  background:#23252c;
+  border:2px solid #0e0f12;
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.15),inset -2px -2px 0 rgba(0,0,0,.45);
+  color:#d9f99d;
+  font:400 .72rem var(--head);
+}
+body.theme-minecraft .status-dot{
+  border-radius:0;
+  width:8px;height:8px;
+  background:#84ff4d;
+  box-shadow:0 0 0 2px #1c3a11;
+}
+body.theme-minecraft h1{
+  font:700 clamp(2rem,5.5vw,3rem)/1.12 var(--head);
+  letter-spacing:.01em;
+  text-shadow:4px 4px 0 #1b2814,0 0 24px rgba(114,201,64,.18);
+}
+body.theme-minecraft .cursor{
+  border-radius:0;
+  background:#72c940;
+  box-shadow:2px 2px 0 #1b2814;
+}
+body.theme-minecraft .role{
+  font:400 1rem var(--head);
+  color:#6fe3e8;
+  text-shadow:2px 2px 0 #0d161b;
+}
+.mc-splash{
+  display:none;
+  font:700 .72rem "Silkscreen",monospace;
+  color:#facc15;
+  text-shadow:2px 2px 0 #3f3100;
+  margin:-1rem 0 1.4rem;
+  letter-spacing:.02em;
+}
+body.theme-minecraft .mc-splash{
+  display:inline-flex;align-items:center;gap:.45rem;
+  background:rgba(250,204,21,.08);
+  border:2px solid rgba(250,204,21,.35);
+  padding:.25rem .65rem;
+}
+
+body.theme-minecraft .prompt{
+  border-radius:0;
+  background:#14151a;
+  border:2px solid #090a0d;
+  box-shadow:inset 3px 3px 0 #08090c,inset -2px -2px 0 #393b46;
+}
+body.theme-minecraft .prompt:focus-within{
+  border-color:#72c940;
+  box-shadow:inset 3px 3px 0 #08090c,0 0 0 2px rgba(114,201,64,.25);
+}
+body.theme-minecraft .prompt span{color:#72c940;font:700 .95rem var(--head)}
+body.theme-minecraft .search{font:400 .88rem "JetBrains Mono",monospace}
+body.theme-minecraft .search:focus,body.theme-minecraft .search:focus-visible{outline:none}
+
+body.theme-minecraft .filter-btn{
+  border-radius:0;
+  border:2px solid #0e0f12;
+  background:#2b2c33;
+  color:#cbd5e1;
+  font:400 .72rem var(--head);
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.16),inset -2px -2px 0 rgba(0,0,0,.4);
+}
+body.theme-minecraft .filter-btn:hover{
+  background:#3a3c46;
+  color:#ffffff;
+}
+body.theme-minecraft .filter-btn.active{
+  background:#498f2b;
+  color:#ffffff;
+  border-color:#0e0f12;
+  box-shadow:inset 2px 2px 0 #8ae45a,inset -2px -2px 0 #295217;
+}
+
+body.theme-minecraft .cat h2{
+  font:700 .9rem var(--head);
+  color:#facc15;
+  text-shadow:2px 2px 0 #1f1904;
+}
+body.theme-minecraft .cat h2 .glyph{color:#72c940}
+body.theme-minecraft .cat h2 .n{
+  border-radius:0;
+  background:#23242a;
+  border:2px solid #0e0f12;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.15);
+  color:#d4d8e2;
+  font-size:.7rem;
+}
+
+body.theme-minecraft .list{
+  border-radius:0;
+  border:3px solid #0e0f12;
+  background:#282930;
+  box-shadow:inset 2px 2px 0 #474954,inset -2px -2px 0 #18191d,0 8px 0 rgba(0,0,0,.3);
+}
+body.theme-minecraft .item{
+  border-top:2px solid #191a1f;
+  border-left:4px solid transparent;
+  background:#2e3038;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+body.theme-minecraft .item:first-child{border-top:0}
+body.theme-minecraft .item:hover{
+  background:#374434;
+  border-left-color:#72c940;
+}
+body.theme-minecraft .t{
+  font:700 .9rem var(--head);
+  letter-spacing:.01em;
+  text-shadow:1px 1px 0 #121316;
+}
+body.theme-minecraft .item:hover .t{color:#8cff57}
+body.theme-minecraft .d{color:#c4c9d4}
+body.theme-minecraft .host{
+  border-radius:0;
+  background:#17181d;
+  border:2px solid #0c0d10;
+  box-shadow:inset 2px 2px 0 #0c0d10,inset -1px -1px 0 #353740;
+  color:#6fe3e8;
+}
+
+body.theme-minecraft .panel{
+  border-radius:0;
+  border:3px solid #0e0f12;
+  background:#2b2c33;
+  box-shadow:inset 2px 2px 0 #4a4d57,inset -2px -2px 0 #17181c,0 10px 0 rgba(0,0,0,.35);
+}
+body.theme-minecraft .field input{
+  border-radius:0;
+  background:#14151a;
+  border:2px solid #090a0d;
+  box-shadow:inset 2px 2px 0 #08090c;
+}
+body.theme-minecraft .badge{
+  border-radius:0;
+  background:#4e9a2e;
+  color:#fff;
+  border:2px solid #0e0f12;
+}
+body.theme-minecraft #toast{
+  border-radius:0;
+  background:#2b2c33;
+  border:2px solid #72c940;
+  box-shadow:4px 4px 0 #0c0d10;
+  font:400 .78rem var(--head);
+}
+body.theme-minecraft #toast.err{border-color:#ff6b6b}
+
+body.theme-minecraft footer{
+  border-top:4px solid #5ca338;
+  background:#1f1610;
+  box-shadow:inset 0 4px 0 #49301a;
+  font:400 .75rem var(--head);
+  color:#c9b8a8;
+}
+body.theme-minecraft footer a{color:#72c940}
+body.theme-minecraft footer a:hover{color:#facc15}
+
 @media (prefers-reduced-motion:reduce){#toast,.btn,.item,.arr{transition:none}.cursor{animation:none}}
 </style>
 </head>
-<body>
+<body class="theme-minecraft">
 
 <header>
   <div class="brand">
     <span class="mark">&gt;_</span>dhayananth<span class="mark">.me</span><span class="dim">/</span>
   </div>
   <div class="hdr-actions">
+    <button id="themeToggleBtn" class="btn small theme-btn" type="button" title="Switch between Minecraft and Terminal themes">
+      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="#6b4423"/><rect width="16" height="5" fill="#5ca338"/><rect x="2" y="5" width="3" height="2" fill="#5ca338"/><rect x="9" y="5" width="4" height="2" fill="#5ca338"/></svg>
+      <span id="themeToggleLabel">Theme: Minecraft</span>
+    </button>
     <a href="https://github.com/0-Name-Alex" target="_blank" rel="noopener noreferrer" class="btn small" title="GitHub Profile">
       <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
       GitHub
@@ -203,6 +441,7 @@ footer{
     </div>
     <h1>Dhayananth J<span class="cursor" aria-hidden="true"></span></h1>
     <div class="role">Electrical &amp; Electronics Engineer</div>
+    <div id="mcSplash" class="mc-splash" aria-hidden="true">⛏ Powered by Redstone, Simulators &amp; Clean Code!</div>
   </section>
 
   <!-- Login panel -->
@@ -302,6 +541,36 @@ footer{
   const $ = id => document.getElementById(id);
   const toastEl = $("toast");
   let toastTimer;
+
+  // Theme management ("minecraft" <-> "terminal")
+  const THEME_KEY = "landing_theme";
+  const MC_FAVICON = "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><rect width=%2216%22 height=%2216%22 fill=%22%236b4423%22/><rect width=%2216%22 height=%225%22 fill=%22%235ca338%22/><rect x=%222%22 y=%225%22 width=%223%22 height=%222%22 fill=%22%235ca338%22/><rect x=%229%22 y=%225%22 width=%224%22 height=%222%22 fill=%22%235ca338%22/></svg>";
+  const TERM_FAVICON = "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>";
+  let currentTheme = (() => {
+    try { return localStorage.getItem(THEME_KEY) || "minecraft"; }
+    catch { return "minecraft"; }
+  })();
+
+  function applyTheme(themeName, notify = false) {
+    currentTheme = themeName === "terminal" ? "terminal" : "minecraft";
+    const isMc = currentTheme === "minecraft";
+    document.body.classList.toggle("theme-minecraft", isMc);
+    const label = $("themeToggleLabel");
+    if (label) label.textContent = isMc ? "Theme: Minecraft" : "Theme: Terminal";
+    const btn = $("themeToggleBtn");
+    if (btn) btn.setAttribute("aria-pressed", String(isMc));
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isMc ? "#26262a" : "#070d20");
+    const fav = $("faviconLink");
+    if (fav) fav.setAttribute("href", isMc ? MC_FAVICON : TERM_FAVICON);
+    try { localStorage.setItem(THEME_KEY, currentTheme); } catch {}
+    if (notify) toast(isMc ? "Switched to Minecraft theme!" : "Switched to Terminal theme.");
+  }
+
+  $("themeToggleBtn").onclick = () => {
+    applyTheme(currentTheme === "minecraft" ? "terminal" : "minecraft", true);
+  };
+  applyTheme(currentTheme, false);
 
   function toast(msg, err) {
     toastEl.textContent = msg;
